@@ -1,4 +1,5 @@
 import {
+  ClipboardCheckIcon,
   CloseIcon,
   CompassIcon,
   KanbanIcon,
@@ -20,6 +21,7 @@ export function Sidebar({
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboardIcon },
     { id: 'discover', label: 'Discover Startups', icon: CompassIcon, count: counts.startups },
     { id: 'founders', label: 'Founders', icon: UsersIcon, count: counts.founders },
+    { id: 'contacts', label: 'Contact Discovery', icon: ClipboardCheckIcon, count: counts.contactsLabel },
     { id: 'writer', label: 'Email Writer', icon: MailIcon },
     { id: 'outreach', label: 'Outreach Tracker', icon: KanbanIcon, count: counts.outreach },
     { id: 'profile', label: 'My Profile', icon: UserCheckIcon },
@@ -80,7 +82,9 @@ export function Sidebar({
                   <Icon size={16} />
                   <span>{item.label}</span>
                 </span>
-                {typeof item.count === 'number' && <span className="nav-count">{item.count}</span>}
+                {(typeof item.count === 'number' || typeof item.count === 'string') && (
+                  <span className="nav-count">{item.count}</span>
+                )}
               </button>
             );
           })}

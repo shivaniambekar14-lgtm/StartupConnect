@@ -4,6 +4,7 @@ import {
   BookmarkIcon,
   BuildingIcon,
   CheckCircleIcon,
+  ClipboardCheckIcon,
   CompassIcon,
   MailIcon,
   SlidersIcon,
@@ -15,6 +16,7 @@ export function DashboardPage({
   startupsWithMatch,
   savedFounderIds,
   outreachRecords,
+  contactMetrics,
   profile,
   profileCompleteness,
   hasSignals,
@@ -141,6 +143,77 @@ export function DashboardPage({
           <div className="kpi-foot">{draftsCount} active draft(s) saved locally</div>
         </div>
       </div>
+
+      {/* Contact Research Overview */}
+      {contactMetrics && (
+        <section className="card card-pad" style={{ marginBottom: '20px' }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '12px',
+              flexWrap: 'wrap',
+              marginBottom: '12px',
+            }}
+          >
+            <div>
+              <h2 className="card-title">Contact Research Progress</h2>
+              <p className="card-description">
+                Calculated from actual stored founder contact records ({contactMetrics.completionPercentage}% researched)
+              </p>
+            </div>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => onNavigate('contacts')}>
+              <ClipboardCheckIcon size={14} />
+              <span>Open Contact Discovery</span>
+            </button>
+          </div>
+
+          <div className="research-kpi-grid">
+            <div className="research-stat-box">
+              <div className="research-stat-label">Researched</div>
+              <div className="research-stat-val">{contactMetrics.researchedCount}</div>
+              <div className="research-stat-sub">of {contactMetrics.totalFounders} founders</div>
+            </div>
+            <div className="research-stat-box">
+              <div className="research-stat-label">Publicly Listed</div>
+              <div className="research-stat-val" style={{ color: 'var(--blue-700)' }}>
+                {contactMetrics.publiclyListedCount}
+              </div>
+              <div className="research-stat-sub">Source-backed emails</div>
+            </div>
+            <div className="research-stat-box">
+              <div className="research-stat-label">Awaiting Verification</div>
+              <div className="research-stat-val" style={{ color: 'var(--amber-700)' }}>
+                {contactMetrics.awaitingVerificationCount}
+              </div>
+              <div className="research-stat-sub">Pending confirmation</div>
+            </div>
+            <div className="research-stat-box">
+              <div className="research-stat-label">Deliverability Verified</div>
+              <div className="research-stat-val" style={{ color: 'var(--green-700)' }}>
+                {contactMetrics.deliverabilityVerifiedCount}
+              </div>
+              <div className="research-stat-sub">Confirmed deliverable</div>
+            </div>
+            <div className="research-stat-box">
+              <div className="research-stat-label">Not Found</div>
+              <div className="research-stat-val">{contactMetrics.notFoundCount}</div>
+              <div className="research-stat-sub">Official form / LinkedIn</div>
+            </div>
+            <div className="research-stat-box">
+              <div className="research-stat-label">Completion</div>
+              <div className="research-stat-val">{contactMetrics.completionPercentage}%</div>
+              <div className="progress-track" style={{ marginTop: '6px', background: 'var(--border-color)' }}>
+                <div
+                  className="progress-fill"
+                  style={{ width: `${contactMetrics.completionPercentage}%`, background: 'var(--blue-600)' }}
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Main Split Grid */}
       <div className="dashboard-grid">

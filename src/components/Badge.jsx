@@ -1,3 +1,4 @@
+import { CONTACT_STATUS_MAP } from '../utils/contactVerification';
 import { AlertCircleIcon, ShieldCheckIcon } from './Icons';
 
 export function VerificationBadge({ status }) {
@@ -48,6 +49,16 @@ export function MatchScoreBadge({ score, hasProfileSignal }) {
   return (
     <span className={`match-pill ${tone}`} title="Deterministic rule-based match score">
       {score}% Match
+    </span>
+  );
+}
+
+export function ContactStatusBadge({ status, isInferred = false }) {
+  const cfg = CONTACT_STATUS_MAP[status] || CONTACT_STATUS_MAP.unresearched;
+  return (
+    <span className={cfg.badgeClass} title={cfg.description}>
+      {cfg.label}
+      {isInferred && status === 'syntax_checked' ? ' (Inferred)' : ''}
     </span>
   );
 }

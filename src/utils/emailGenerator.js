@@ -1,14 +1,16 @@
 /**
- * Rule-based personalised cold-email draft generator.
- * Uses strictly the user's saved profile fields and curated startup/founder metadata.
+ * Template-based personalised cold-email draft generator.
+ * Uses strictly the user's saved profile fields, curated startup/founder metadata,
+ * and optional user-entered startup personalisation notes.
  * Never fabricates qualifications, achievements, metrics, or founder email addresses.
+ * Note: Not powered by a live AI service.
  */
 
 export const EMAIL_ANGLES = [
   {
     id: 'internship',
     label: 'Internship / Early-Career Inquiry',
-    description: 'Concise outreach highlighting your actual skills and projects.',
+    description: 'Concise outreach highlighting your actual skills, projects, and startup fit.',
   },
   {
     id: 'project',
@@ -17,12 +19,20 @@ export const EMAIL_ANGLES = [
   },
   {
     id: 'feedback',
-    label: 'Product Feedback & Role Fit',
+    label: 'Product Interest & Role Fit',
     description: 'Thoughtful note referencing their domain and how your background aligns.',
   },
 ];
 
-export function generateOutreachDraft({ profile, startup, founder, angle = 'internship', matchResult }) {
+export function generateOutreachDraft({
+  profile,
+  startup,
+  founder,
+  angle = 'internship',
+  matchResult,
+  customHook = '',
+  customSubject = '',
+}) {
   const userName = profile.fullName?.trim() || '[Your Name]';
   const education = profile.education?.trim();
   const gradYear = profile.graduationYear?.trim();
@@ -30,11 +40,17 @@ export function generateOutreachDraft({ profile, startup, founder, angle = 'inte
   const projects = profile.projects?.trim();
   const experience = profile.experience?.trim();
   const portfolio = profile.portfolioUrl?.trim() || profile.linkedinUrl?.trim();
+  const hook = String(customHook || '').trim();
 
   const recipientFirstName = founder?.name ? founder.name.split(' ')[0] : 'Team';
   const founderLine = founder ? `${founder.name} (${founder.role})` : `${startup.name} Team`;
+  const founderContext = founder?.bioNote
+    ? `I noticed your work as ${founder.role} at ${startup.name} (${startup.location}).`
+    : `I have been closely following ${startup.name}'s work in ${startup.industry}.`;
 
-  const matchedSkills = matchResult?.matchedSkills?.length ? matchResult.matchedSkills : skills.slice(0, 4);
+  const matchedSkills = matchResult?.matchedSkills?.length
+    ? matchResult.matchedSkills
+    : skills.slice(0, 4);
   const skillSummary =
     matchedSkills.length > 0
       ? matchedSkills.join(', ')
@@ -45,7 +61,7 @@ export function generateOutreachDraft({ profile, startup, founder, angle = 'inte
     : 'I am exploring early-career and internship opportunities in this space.';
 
   const projectSentence = projects
-    ? `Recently, I worked on: ${projects}`
+    ? `Recently, I built: ${projects}`
     : experience
       ? `My recent hands-on work includes: ${experience}`
       : '[Add a real project or experience in My Profile so this paragraph stays authentic.]';
@@ -53,46 +69,56 @@ export function generateOutreachDraft({ profile, startup, founder, angle = 'inte
   const experienceSentence =
     projects && experience ? `\n\nPreviously, I also gained experience here: ${experience}` : '';
 
+  const startupHookParagraph = hook
+    ? `\n\nSpecifically about ${startup.name}: ${hook}`
+    : `\n\nWhat drew me to ${startup.name} is your focus on ${startup.tagline.toLowerCase()} in ${startup.industry}.`;
+
   const portfolioLine = portfolio ? `\nPortfolio / Profile: ${portfolio}` : '';
 
   let subject;
   let body;
 
   if (angle === 'project') {
-    subject = `${startup.name} — Sharing relevant work in ${matchedSkills.slice(0, 2).join(' & ') || startup.industry}`;
+    subject =
+      customSubject.trim() ||
+      `${startup.name} — Relevant work in ${matchedSkills.slice(0, 2).join(' & ') || startup.industry} (${userName})`;
     body = `Hi ${recipientFirstName},
 
-I have been following ${startup.name} (${startup.tagline.toLowerCase()}) and wanted to reach out directly.
+${founderContext} ${eduSentence}${startupHookParagraph}
 
-${eduSentence} ${projectSentence}${experienceSentence}
+${projectSentence}${experienceSentence}
 
-My core toolkit includes ${skillSummary}, which aligns closely with ${startup.name}'s work in ${startup.industry}. If your team occasionally considers interns or early-career contributors, I would be grateful for a brief conversation or guidance on the right process to apply.${portfolioLine}
+My core toolkit includes ${skillSummary}, which aligns closely with ${startup.name}'s work in ${startup.industry}. If your team considers engineering/product interns or early-career contributors, I would be grateful for a brief conversation or guidance on the official application process.${portfolioLine}
 
 Thank you for your time,
 ${userName}`;
   } else if (angle === 'feedback') {
-    subject = `Quick note on ${startup.name} + interest in contributing (${skillSummary.split(',')[0].trim()})`;
+    subject =
+      customSubject.trim() ||
+      `Interest in contributing to ${startup.name} (${skillSummary.split(',')[0].trim()})`;
     body = `Hi ${recipientFirstName},
 
-I am writing to express my interest in ${startup.name}'s work in ${startup.industry} in ${startup.location}. ${eduSentence}
+${founderContext} ${eduSentence}${startupHookParagraph}
 
-What stood out to me about ${startup.name} is ${startup.tagline.toLowerCase()}. Across my own work, I have focused on ${skillSummary}. ${projectSentence}${experienceSentence}
+Across my own work, I have focused on ${skillSummary}. ${projectSentence}${experienceSentence}
 
-I would welcome the chance to learn whether there are any upcoming internship or entry-level opportunities on the team—or even a quick pointer on where to apply officially.${portfolioLine}
+I checked ${startup.website} and would welcome the chance to learn whether there are upcoming internship or entry-level opportunities on the team—or a quick pointer on where best to apply.${portfolioLine}
 
 Best regards,
 ${userName}`;
   } else {
-    subject = `Internship Inquiry — ${userName} (${matchedSkills.slice(0, 3).join(', ') || startup.industry}) | ${startup.name}`;
+    subject =
+      customSubject.trim() ||
+      `Internship Inquiry — ${userName} (${matchedSkills.slice(0, 3).join(', ') || startup.industry}) | ${startup.name}`;
     body = `Hi ${recipientFirstName},
 
-I hope this message finds you well. ${eduSentence}
+I hope this message finds you well. ${founderContext} ${eduSentence}${startupHookParagraph}
 
-I have been following ${startup.name}'s work in ${startup.industry} and am keen to contribute in an internship or early-career role. My background covers ${skillSummary}.
+I am keen to contribute in an internship or early-career role using my background in ${skillSummary}.
 
 ${projectSentence}${experienceSentence}
 
-I checked ${startup.website} and would appreciate knowing if your team has upcoming internship openings or a preferred application channel.${portfolioLine}
+I reviewed ${startup.website} and would appreciate knowing if your team has upcoming internship openings or a preferred application channel.${portfolioLine}
 
 Warm regards,
 ${userName}`;

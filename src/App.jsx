@@ -3,6 +3,7 @@ import { Sidebar } from './components/Sidebar';
 import { StartupModal } from './components/StartupModal';
 import { Topbar } from './components/Topbar';
 import { ALL_FOUNDERS, STARTUPS } from './data/startups';
+import { ContactDiscoveryPage } from './pages/ContactDiscoveryPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { DiscoverPage } from './pages/DiscoverPage';
 import { EmailWriterPage } from './pages/EmailWriterPage';
@@ -11,12 +12,24 @@ import { OutreachPage } from './pages/OutreachPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { DEMO_PROFILE, storageService } from './services/storageService';
 import {
+  computeContactResearchMetrics,
+  deriveStartupContactSummary,
+} from './utils/contactVerification';
+import {
   calculateProfileCompleteness,
   computeStartupMatch,
   hasMatchingSignals,
 } from './utils/matching';
 
-const VALID_PAGES = ['dashboard', 'discover', 'founders', 'writer', 'outreach', 'profile'];
+const VALID_PAGES = [
+  'dashboard',
+  'discover',
+  'founders',
+  'contacts',
+  'writer',
+  'outreach',
+  'profile',
+];
 
 function readHashPage() {
   const raw = window.location.hash.replace(/^#\/?/, '').trim().toLowerCase();
@@ -24,6 +37,9 @@ function readHashPage() {
 }
 
 export default function App() {
+  // Run non-destructive v1 -> v2 localStorage schema migration once before reading state
+  useState(() => storageService.migrate());
+
   const [activePage, setActivePage] = useState(() => readHashPage());
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -31,10 +47,14 @@ export default function App() {
   const [savedFounderIds, setSavedFounderIds] = useState(() => storageService.getSavedFounders());
   const [savedStartupIds, setSavedStartupIds] = useState(() => storageService.getSavedStartups());
   const [outreachRecords, setOutreachRecords] = useState(() => storageService.getOutreachRecords());
+  const [contactRecords, setContactRecords] = useState(() =>
+    storageService.getContactRecords(ALL_FOUNDERS)
+  );
 
   const [selectedStartupId, setSelectedStartupId] = useState(null);
   const [discoverSeed, setDiscoverSeed] = useState({ key: 0, query: '' });
   const [foundersSeed, setFoundersSeed] = useState({ key: 0, query: '' });
+  const [contactsSeed, setContactsSeed] = useState({ key: 0, startup: 'All' });
   const [writerTarget, setWriterTarget] = useState({
     key: 0,
     startupId: STARTUPS[0].id,
@@ -57,13 +77,32 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const enrichedStartups = useMemo(
+    () =>
+      STARTUPS.map((startup) => {
+        const contactSummary = deriveStartupContactSummary(startup.id, contactRecords);
+        return {
+          ...startup,
+          contactResearchStatus: contactSummary.contactResearchStatus,
+          lastResearchedDate: contactSummary.lastResearchedDate || startup.lastResearchedDate,
+          researchedFoundersCount: contactSummary.researchedFounders,
+        };
+      }),
+    [contactRecords]
+  );
+
   const startupsWithMatch = useMemo(
     () =>
-      STARTUPS.map((startup) => ({
+      enrichedStartups.map((startup) => ({
         startup,
         match: computeStartupMatch(startup, profile),
       })),
-    [profile]
+    [enrichedStartups, profile]
+  );
+
+  const contactMetrics = useMemo(
+    () => computeContactResearchMetrics(contactRecords),
+    [contactRecords]
   );
 
   const profileCompleteness = useMemo(() => calculateProfileCompleteness(profile), [profile]);
@@ -117,6 +156,28 @@ export default function App() {
     });
   };
 
+  const handleSaveContactRecord = (record) => {
+    setContactRecords((prev) => {
+      const exists = prev.some((item) => item.id === record.id);
+      const next = exists
+        ? prev.map((item) => (item.id === record.id ? { ...item, ...record } : item))
+        : [record, ...prev];
+      return storageService.saveContactRecords(next);
+    });
+  };
+
+  const handleDeleteCustomContact = (recordId) => {
+    setContactRecords((prev) => {
+      const next = prev.filter((item) => !(item.id === recordId && item.isCustom));
+      return storageService.saveContactRecords(next);
+    });
+  };
+
+  const handleNavigateToContacts = (startupName = 'All') => {
+    setContactsSeed((prev) => ({ key: prev.key + 1, startup: startupName }));
+    navigate('contacts');
+  };
+
   const handleDraftEmail = (startupId, founderId = '') => {
     setWriterTarget((prev) => ({
       key: prev.key + 1,
@@ -139,7 +200,8 @@ export default function App() {
 
   const handleSaveOutreach = (payload) => {
     const now = new Date().toISOString();
-    const recordId = payload.id || `outreach_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    const recordId =
+      payload.id || `outreach_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
     const record = {
       ...payload,
       id: recordId,
@@ -206,6 +268,7 @@ export default function App() {
         counts={{
           startups: STARTUPS.length,
           founders: ALL_FOUNDERS.length,
+          contactsLabel: `${contactMetrics.researchedCount}/${contactMetrics.totalFounders}`,
           outreach: outreachRecords.length,
         }}
         profileCompleteness={profileCompleteness}
@@ -216,7 +279,7 @@ export default function App() {
       <div className="main-area">
         <Topbar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          startups={STARTUPS}
+          startups={enrichedStartups}
           founders={ALL_FOUNDERS}
           profile={profile}
           onNavigate={navigate}
@@ -231,6 +294,7 @@ export default function App() {
               startupsWithMatch={startupsWithMatch}
               savedFounderIds={savedFounderIds}
               outreachRecords={outreachRecords}
+              contactMetrics={contactMetrics}
               profile={profile}
               profileCompleteness={profileCompleteness}
               hasSignals={hasSignals}
@@ -257,9 +321,23 @@ export default function App() {
             <FoundersPage
               key={foundersSeed.key}
               founders={ALL_FOUNDERS}
+              contactRecords={contactRecords}
               initialSearch={foundersSeed.query}
               savedFounderIds={savedFounderIds}
               onToggleSaveFounder={handleToggleSaveFounder}
+              onDraftEmail={handleDraftEmail}
+              onResearchContact={(startupName) => handleNavigateToContacts(startupName)}
+            />
+          )}
+
+          {activePage === 'contacts' && (
+            <ContactDiscoveryPage
+              key={contactsSeed.key}
+              contactRecords={contactRecords}
+              startups={enrichedStartups}
+              initialStartupFilter={contactsSeed.startup}
+              onSaveContactRecord={handleSaveContactRecord}
+              onDeleteCustomContact={handleDeleteCustomContact}
               onDraftEmail={handleDraftEmail}
             />
           )}
@@ -268,6 +346,7 @@ export default function App() {
             <EmailWriterPage
               key={writerTarget.key}
               startupsWithMatch={startupsWithMatch}
+              contactRecords={contactRecords}
               profile={profile}
               initialTarget={writerTarget}
               existingDraft={editingDraft}
@@ -303,9 +382,14 @@ export default function App() {
         <StartupModal
           startup={selectedEntry.startup}
           match={selectedEntry.match}
+          contactRecords={contactRecords}
           savedFounderIds={savedFounderIds}
           onToggleSaveFounder={handleToggleSaveFounder}
           onDraftEmail={handleDraftEmail}
+          onResearchContacts={(startupName) => {
+            setSelectedStartupId(null);
+            handleNavigateToContacts(startupName);
+          }}
           onClose={() => setSelectedStartupId(null)}
         />
       )}

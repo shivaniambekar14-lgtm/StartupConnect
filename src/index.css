@@ -1173,11 +1173,79 @@ button {
   }
 }
 
+/* Contact Research Dashboard Grid & Skill Match Chips */
+.research-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.research-stat-box {
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.research-stat-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.research-stat-val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+
+.research-stat-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.skill-chip-match {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--green-50);
+  color: var(--green-700);
+  border: 1px solid var(--green-border);
+}
+
+.skill-chip-missing {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--amber-50);
+  color: var(--amber-700);
+  border: 1px solid var(--amber-border);
+}
+
+@media (max-width: 1120px) {
+  .research-kpi-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .research-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 600px) {
   .kpi-grid,
   .startup-grid,
   .founder-grid,
-  .form-grid {
+  .form-grid,
+  .research-kpi-grid {
     grid-template-columns: 1fr;
   }
 }

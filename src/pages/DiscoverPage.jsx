@@ -234,9 +234,28 @@ export function DiscoverPage({
                     border: '1px solid var(--border-color)',
                     borderRadius: '8px',
                     padding: '8px 10px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '6px',
                   }}
                 >
-                  <strong style={{ color: 'var(--text-primary)' }}>Match insight:</strong> {match.reasons[0]}
+                  <div>
+                    <strong style={{ color: 'var(--text-primary)' }}>Match insight:</strong> {match.reasons[0]}
+                  </div>
+                  {match.hasProfileSignal && (match.matchedSkills.length > 0 || match.missingSkills.length > 0) && (
+                    <div className="tag-row">
+                      {match.matchedSkills.slice(0, 3).map((skill) => (
+                        <span key={`m-${skill}`} className="skill-chip-match">
+                          + {skill}
+                        </span>
+                      ))}
+                      {match.missingSkills.slice(0, 2).map((skill) => (
+                        <span key={`g-${skill}`} className="skill-chip-missing" title="Missing from your profile">
+                          Gap: {skill}
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 <div className="tag-row">

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { VerificationBadge } from '../components/Badge';
+import { ContactStatusBadge, VerificationBadge } from '../components/Badge';
 import {
   AlertCircleIcon,
   BookmarkIcon,
+  ClipboardCheckIcon,
   ExternalLinkIcon,
   MailIcon,
   MapPinIcon,
@@ -13,10 +14,12 @@ import { INDUSTRIES } from '../data/startups';
 
 export function FoundersPage({
   founders,
+  contactRecords = [],
   initialSearch = '',
   savedFounderIds,
   onToggleSaveFounder,
   onDraftEmail,
+  onResearchContact,
 }) {
   const [searchQuery, setSearchQuery] = useState(initialSearch);
   const [industry, setIndustry] = useState('All');
@@ -131,6 +134,7 @@ export function FoundersPage({
         <div className="founder-grid">
           {filtered.map((founder) => {
             const isSaved = savedFounderIds.includes(founder.id);
+            const contact = contactRecords.find((c) => c.founderId === founder.id || c.id === founder.id);
             return (
               <article key={founder.id} className="card card-hover startup-card">
                 <div className="startup-card-head">
@@ -161,6 +165,7 @@ export function FoundersPage({
                     {founder.location}
                   </span>
                   <VerificationBadge status={founder.startupVerificationStatus} />
+                  {contact && <ContactStatusBadge status={contact.status} isInferred={contact.isInferred} />}
                 </div>
 
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>{founder.bioNote}</p>
@@ -180,23 +185,46 @@ export function FoundersPage({
                 >
                   <div>
                     Source:{' '}
-                    <a href={founder.sourceUrl} target="_blank" rel="noreferrer noopener">
+                    <a href={contact?.sourceUrl || founder.sourceUrl} target="_blank" rel="noreferrer noopener">
                       {founder.sourceLabel} <ExternalLinkIcon size={11} />
                     </a>
                   </div>
-                  <div>Email: Not publicly listed (not invented)</div>
+                  <div>
+                    Email:{' '}
+                    {contact?.email ? (
+                      <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
+                        {contact.email} {contact.isInferred ? '(Inferred — Unverified)' : ''}
+                      </span>
+                    ) : contact?.status === 'not_found' ? (
+                      'Not found on official sources'
+                    ) : (
+                      'Not publicly listed (not invented)'
+                    )}
+                  </div>
                 </div>
 
                 <div className="startup-card-footer">
-                  <a
-                    href={founder.profileUrl}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="btn btn-secondary btn-sm"
-                  >
-                    <span>{founder.profileLinkVerified ? 'LinkedIn Profile' : 'Verify on LinkedIn'}</span>
-                    <ExternalLinkIcon size={12} />
-                  </a>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                    <a
+                      href={founder.profileUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="btn btn-secondary btn-sm"
+                    >
+                      <span>{founder.profileLinkVerified ? 'LinkedIn' : 'Verify LinkedIn'}</span>
+                      <ExternalLinkIcon size={12} />
+                    </a>
+                    {onResearchContact && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => onResearchContact(founder.startupName)}
+                      >
+                        <ClipboardCheckIcon size={12} />
+                        <span>Research</span>
+                      </button>
+                    )}
+                  </div>
                   <button
                     type="button"
                     className="btn btn-primary btn-sm"

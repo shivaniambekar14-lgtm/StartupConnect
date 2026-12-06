@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { MatchScoreBadge } from '../components/Badge';
+import { ContactStatusBadge, MatchScoreBadge } from '../components/Badge';
 import {
   AlertCircleIcon,
   CheckCircleIcon,
@@ -13,6 +13,7 @@ import { EMAIL_ANGLES, generateOutreachDraft } from '../utils/emailGenerator';
 
 export function EmailWriterPage({
   startupsWithMatch,
+  contactRecords = [],
   profile,
   initialTarget,
   existingDraft,
@@ -43,6 +44,16 @@ export function EmailWriterPage({
     [currentStartup, founderId]
   );
 
+  const founderContact = useMemo(
+    () =>
+      contactRecords.find(
+        (c) => c.founderId === currentFounder?.id || c.id === currentFounder?.id
+      ) || null,
+    [contactRecords, currentFounder]
+  );
+
+  const [customHook, setCustomHook] = useState(existingDraft?.customHook || '');
+
   const initialGenerated = useMemo(
     () =>
       generateOutreachDraft({
@@ -51,6 +62,7 @@ export function EmailWriterPage({
         founder: currentFounder,
         angle,
         matchResult: currentMatch,
+        customHook: existingDraft?.customHook || '',
       }),
     // Only used for initial state hydration when no existingDraft
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,7 +85,12 @@ export function EmailWriterPage({
     return missing;
   }, [profile]);
 
-  const regenerateDraft = (nextStartupId = startupId, nextFounderId = founderId, nextAngle = angle) => {
+  const regenerateDraft = (
+    nextStartupId = startupId,
+    nextFounderId = founderId,
+    nextAngle = angle,
+    nextHook = customHook
+  ) => {
     const entry = startupsWithMatch.find((item) => item.startup.id === nextStartupId) || startupsWithMatch[0];
     const founder =
       entry.startup.founders.find((f) => f.id === nextFounderId) || entry.startup.founders[0] || null;
@@ -83,13 +100,14 @@ export function EmailWriterPage({
       founder,
       angle: nextAngle,
       matchResult: entry.match,
+      customHook: nextHook,
     });
     setSubject(result.subject);
     setBody(result.body);
     setValidationError('');
     setStatusMessage({
       type: 'info',
-      text: `Draft regenerated using your real profile data for ${entry.startup.name}.`,
+      text: `Template draft regenerated for ${entry.startup.name} using your profile data.`,
     });
   };
 
@@ -137,6 +155,7 @@ export function EmailWriterPage({
       angle,
       subject: subject.trim(),
       body: body.trim(),
+      customHook: customHook.trim(),
       notes: notes.trim(),
       status: targetStatus,
     });
@@ -258,9 +277,36 @@ export function EmailWriterPage({
                 </option>
               ))}
             </select>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
+              <ContactStatusBadge
+                status={founderContact?.status || 'unresearched'}
+                isInferred={founderContact?.isInferred}
+              />
+              {founderContact?.email && (
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: '11.5px', color: 'var(--text-secondary)' }}>
+                  {founderContact.email}
+                </span>
+              )}
+            </div>
             <span className="form-hint">
-              Email address not auto-guessed. Send via verified LinkedIn or official channel.
+              {founderContact?.isInferred
+                ? 'Inferred email is unverified — double-check or use LinkedIn/official channel.'
+                : 'Real founder emails are never sent automatically from this app.'}
             </span>
+          </div>
+
+          <div className="form-field">
+            <label className="form-label" htmlFor="writer-custom-hook">
+              Startup-Specific Personalisation (Optional)
+            </label>
+            <textarea
+              id="writer-custom-hook"
+              className="textarea"
+              style={{ minHeight: '72px' }}
+              value={customHook}
+              onChange={(e) => setCustomHook(e.target.value)}
+              placeholder={`Why ${currentStartup.name}? e.g., I tested your API docs / read your engineering post on...`}
+            />
           </div>
 
           <div className="form-field">
@@ -302,10 +348,19 @@ export function EmailWriterPage({
               <MatchScoreBadge score={currentMatch.score} hasProfileSignal={currentMatch.hasProfileSignal} />
             </div>
             <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>{currentMatch.reasons[0]}</div>
+            {currentMatch.hasProfileSignal && currentMatch.matchedSkills.length > 0 && (
+              <div className="tag-row">
+                {currentMatch.matchedSkills.slice(0, 4).map((skill) => (
+                  <span key={skill} className="skill-chip-match">
+                    {skill}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
 
           <button type="button" className="btn btn-secondary" onClick={() => regenerateDraft()}>
-            Regenerate from Profile
+            Regenerate Template Draft
           </button>
         </aside>
 
